@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Digital Studio - Custom Web Architecture</title>
+  
+  <!-- Tailwind CSS Framework -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- React 18 & ReactDOM Core -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel Standalone for inline JSX parsing -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Font Imports -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Google+Sans+Text:ital,wght@0,400;0,500;0,700;1,400&family=Google+Sans+Code:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      font-family: 'Google Sans', 'Google Sans Text', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Heading Typography Stack */
+    .font-grotesk {
+      font-family: 'Google Sans', 'Space Grotesk', sans-serif !important;
+      letter-spacing: -0.015em;
+    }
+
+    /* Body & Text Typography Stack */
+    .font-inter {
+      font-family: 'Google Sans Text', 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    /* Code & Technical Data Stack */
+    .font-mono {
+      font-family: 'Google Sans Code', 'JetBrains Mono', ui-monospace, monospace !important;
+    }
+
+    /* Chamfer / Diagonal cut classes for futuristic UI aesthetic */
+    .chamfer-sm {
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    }
+
+    .chamfer-md {
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    }
+
+    .chamfer-lg {
+      clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+    }
+
+    /* Glow utilities */
+    .glow-blue {
+      box-shadow: 0 0 35px -5px rgba(61, 90, 254, 0.35);
+    }
+    
+    .glow-lime {
+      box-shadow: 0 0 35px -5px rgba(200, 255, 77, 0.35);
+    }
+
+    /* Grid overlay background */
+    .bg-grid-pattern {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+
+    /* Custom scrollbar design */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080c14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2942;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d5afe;
+    }
+  </style>
+</head>
+<body class="bg-[#080c14] text-slate-100 min-h-screen selection:bg-[#3d5afe] selection:text-white bg-grid-pattern overflow-x-hidden">
+  
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    const ApexLogo = ({ className = "w-10 h-10" }) => (
+      <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path 
+          d="M 14 14 H 66 L 86 34 V 86 H 34 L 14 66 Z" 
+          fill="#080c14" 
+          stroke="#3d5afe" 
+          strokeWidth="7" 
+          strokeLinejoin="miter" 
+        />
+        <path 
+          d="M 38 38 L 52 49 L 38 60" 
+          stroke="#c8ff4d" 
+          strokeWidth="6.5" 
+          strokeLinecap="round" 
+          strokeLinejoin="round" 
+        />
+        <path 
+          d="M 55 60 H 68" 
+          stroke="#c8ff4d" 
+          strokeWidth="6.5" 
+          strokeLinecap="round" 
+        />
+      </svg>
+    );
+
+    const TerminalIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+    );
+
+    const ZapIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+      </svg>
+    );
+
+    const CpuIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <rect x="4" y="4" width="16" height="16" rx="2" ry="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <line x1="9" y1="1" x2="9" y2="4" /><line x1="15" y1="1" x2="15" y2="4" />
+        <line x1="9" y1="20" x2="9" y2="23" /><line x1="15" y1="20" x2="15" y2="23" />
+        <line x1="20" y1="9" x2="23" y2="9" /><line x1="20" y1="15" x2="23" y2="15" />
+        <line x1="1" y1="9" x2="4" y2="9" /><line x1="1" y1="15" x2="4" y2="15" />
+      </svg>
+    );
+
+    const LayersIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 17 12 22 22 17" />
+        <polyline points="2 12 12 17 22 12" />
+      </svg>
+    );
+
+    const ShieldCheckIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </svg>
+    );
+
+    const CheckIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    );
+
+    const ArrowRightIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" />
+      </svg>
+    );
+
+    const XIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    );
+
+    const ExternalLinkIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        <polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
+      </svg>
+    );
+
+    const SparklesIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <path d="M12 3l1.9 5.7a2 2 0 001.4 1.4L21 12l-5.7 1.9a2 2 0 00-1.4 1.4L12 21l-1.9-5.7a2 2 0 00-1.4-1.4L3 12l5.7-1.9a2 2 0 001.4-1.4L12 3z" />
+      </svg>
+    );
+
+    const CalculatorIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <rect x="4" y="2" width="16" height="20" rx="2" />
+        <line x1="8" y1="6" x2="16" y2="6" />
+        <line x1="16" y1="14" x2="16" y2="18" />
+        <path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01" />
+      </svg>
+    );
+
+    const MenuIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <line x1="3" y1="12" x2="21" y2="12" />
+        <line x1="3" y1="6" x2="21" y2="6" />
+        <line x1="3" y1="18" x2="21" y2="18" />
+      </svg>
+    );
+
+    const SendIcon = ({ className = "w-5 h-5" }) => (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+        <line x1="22" y1="2" x2="11" y2="13" />
+        <polygon points="22 2 15 22 11 13 2 9 22 2" />
+      </svg>
+    );
+
+    const CONCEPT_BUILDS = [
+      {
+        id: 'aether-flow',
+        title: 'Aether Flow',
+        subtitle: 'FinTech Algorithmic Trading Visualizer',
+        category: 'fintech',
+        description: 'Ultra-low latency web workspace engineered for high-frequency crypto trading algorithms and real-time portfolio risk heatmaps.',
+        metrics: { speed: '< 12ms Render', lighthouse: '100 Score', tech: 'WebSockets + Canvas' },
+        tags: ['React 18', 'Tailwind CSS', 'WebSockets', 'Canvas API', 'Recharts'],
+        previewGradient: 'from-[#3d5afe]/30 via-[#141a2e] to-[#080c14]',
+        accentColor: '#3d5afe',
+        highlights: [
+          'Sub-15 millisecond WebSocket data pipe execution',
+          'Custom web canvas chart renderer handling 100k+ data points',
+          'Dark-mode optimized color palette with crisp high contrast'
+        ]
+      },
+      {
+        id: 'kinetix-ai',
+        title: 'Kinetix Engine',
+        subtitle: 'Generative AI Workflow Canvas',
+        category: 'ai',
+        description: 'Node-based visual builder enabling enterprise teams to orchestrate autonomous AI agent loops with real-time token tracking.',
+        metrics: { speed: '0.18s TTI', lighthouse: '99 Score', tech: 'WebAssembly + React' },
+        tags: ['React 18', 'Tailwind CSS', 'TypeScript', 'WebAssembly', 'Python API'],
+        previewGradient: 'from-[#c8ff4d]/20 via-[#141a2e] to-[#080c14]',
+        accentColor: '#c8ff4d',
+        highlights: [
+          'Drag-and-drop infinite node routing grid canvas',
+          'Instant token cost estimator and stream debugger',
+          'Exportable production JSON schemas'
+        ]
+      },
+      {
+        id: 'veloce-commerce',
+        title: 'Veloce Edge',
+        subtitle: 'High-Velocity Headless Commerce',
+        category: 'ecommerce',
+        description: 'Hyper-optimized storefront layout delivering instantaneous page swaps and dynamic cart synchronization on global edge networks.',
+        metrics: { speed: '45ms LCP', lighthouse: '100 Score', tech: 'Edge Workers + GraphQL' },
+        tags: ['React 18', 'Tailwind CSS', 'GraphQL', 'Edge Workers', 'Stripe Integration'],
+        previewGradient: 'from-[#ff5b3d]/20 via-[#141a2e] to-[#080c14]',
+        accentColor: '#ff5b3d',
+        highlights: [
+          'Zero cumulative layout shift during dynamic image load',
+          'Instant serverless checkout payload creation',
+          'Optimized for mobile single-thumb navigation'
+        ]
+      },
+      {
+        id: 'nexus-cyber',
+        title: 'Nexus Cloud',
+        subtitle: 'Zero-Trust Cyber Operations Console',
+        category: 'saas',
+        description: 'Mission-critical SOC operations interface featuring dynamic threat matrix topology and automated anomaly containment toggles.',
+        metrics: { speed: '0.08s Load', lighthouse: '98 Score', tech: 'Three.js + Tailwind' },
+        tags: ['React 18', 'Tailwind CSS', 'Three.js', 'Node.js', 'REST API'],
+        previewGradient: 'from-[#00f2fe]/20 via-[#141a2e] to-[#080c14]',
+        accentColor: '#00f2fe',
+        highlights: [
+          '3D globe network vector rendering with webgl',
+          'Role-based access view configuration engine',
+          'Real-time automated incident alert feed'
+        ]
+      }
+    ];
+
+    function App() {
+      const [currentPage, setCurrentPage] = useState('home');
+      const [selectedCategory, setSelectedCategory] = useState('all');
+      const [activeModal, setActiveModal] = useState(null);
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      
+      // Interactive Pricing Calculator State
+      const [selectedTier, setSelectedTier] = useState('landing'); // 'landing', 'growth', 'app'
+      const [addons, setAddons] = useState({
+        cms: true,
+        booking: false,
+        ecommerce: false,
+        seo: true,
+        pagespeed: true
+      });
+      const [deliverySpeed, setDeliverySpeed] = useState('standard'); // 'standard', 'rush'
+      const [maintenancePlan, setMaintenancePlan] = useState('pro'); // 'none', 'essential', 'pro', 'enterprise'
+
+      // Contact Form State
+      const [contactForm, setContactForm] = useState({
+        name: '',
+        email: '',
+        company: '',
+        details: ''
+      });
+      const [formSubmitted, setFormSubmitted] = useState(false);
+
+      // Scroll to top on page navigation
+      const navigateTo = (page) => {
+        setCurrentPage(page);
+        setMobileMenuOpen(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      // Filter builds
+      const filteredBuilds = useMemo(() => {
+        if (selectedCategory === 'all') return CONCEPT_BUILDS;
+        return CONCEPT_BUILDS.filter(b => b.category === selectedCategory);
+      }, [selectedCategory]);
+
+      // Calculate total estimate price based on new screenshot rates
+      const estimatedPricing = useMemo(() => {
+        let base = 499;
+        if (selectedTier === 'growth') base = 950;
+        if (selectedTier === 'app') base = 1650;
+
+        let addonTotal = 0;
+        if (addons.cms) addonTotal += 200;
+        if (addons.booking) addonTotal += 250;
+        if (addons.ecommerce) addonTotal += 450;
+        if (addons.seo) addonTotal += 150;
+        if (addons.pagespeed) addonTotal += 175;
+
+        if (deliverySpeed === 'rush') addonTotal += 200;
+
+        let monthlyMaintenance = 0;
+        if (maintenancePlan === 'essential') monthlyMaintenance = 250;
+        if (maintenancePlan === 'pro') monthlyMaintenance = 650;
+        if (maintenancePlan === 'enterprise') monthlyMaintenance = 1500;
+
+        return {
+          upfront: base + addonTotal,
+          monthly: monthlyMaintenance
+        };
+      }, [selectedTier, addons, deliverySpeed, maintenancePlan]);
+
+      const handleContactSubmit = (e) => {
+        e.preventDefault();
+        setFormSubmitted(true);
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col justify-between text-slate-100 font-inter">
+          
+          {/* Header Navigation */}
+          <header className="sticky top-0 z-40 backdrop-blur-md bg-[#080c14]/85 border-b border-[#1f2942]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+              
+              {/* Brand Logo */}
+              {}
+              <button onClick={() => navigateTo('home')} className="flex items-center gap-3 group text-left">
+                <div className="group-hover:scale-105 transition-transform duration-200 glow-blue">
+                  <ApexLogo className="w-10 h-10" />
+                </div>
+                <div>
+                  <span className="font-extrabold text-white text-lg tracking-tight font-grotesk flex items-center gap-2">
+                    APEX DIGITAL <span className="text-[#3d5afe]">STUDIO</span>
+                  </span>
+                  <div className="text-[11px] text-slate-400 font-mono tracking-wider flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#c8ff4d] animate-pulse" />
+                    SYSTEMS OPERATIONAL
+                  </div>
+                </div>
+              </button>
+
+              {/* Desktop Nav Links */}
+              <nav className="hidden md:flex items-center gap-8 font-mono text-xs uppercase tracking-wider text-slate-300">
+                <button 
+                  onClick={() => navigateTo('home')} 
+                  className={`hover:text-[#c8ff4d] transition-colors ${currentPage === 'home' ? 'text-[#c8ff4d] font-bold underline underline-offset-8 decoration-[#3d5afe] decoration-2' : ''}`}
+                >
+                  // HOME
+                </button>
+                <button 
+                  onClick={() => navigateTo('services')} 
+                  className={`hover:text-[#c8ff4d] transition-colors ${currentPage === 'services' ? 'text-[#c8ff4d] font-bold underline underline-offset-8 decoration-[#3d5afe] decoration-2' : ''}`}
+                >
+                  // SERVICES & PRICING
+                </button>
+                <button 
+                  onClick={() => navigateTo('work')} 
+                  className={`hover:text-[#c8ff4d] transition-colors ${currentPage === 'work' ? 'text-[#c8ff4d] font-bold underline underline-offset-8 decoration-[#3d5afe] decoration-2' : ''}`}
+                >
+                  // CONCEPT BUILDS
+                </button>
+                <button 
+                  onClick={() => navigateTo('contact')} 
+                  className={`hover:text-[#c8ff4d] transition-colors ${currentPage === 'contact' ? 'text-[#c8ff4d] font-bold underline underline-offset-8 decoration-[#3d5afe] decoration-2' : ''}`}
+                >
+                  // CONTACT
+                </button>
+              </nav>
+
+              {/* Action Button */}
+              <div className="hidden md:flex items-center gap-4">
+                <button 
+                  onClick={() => navigateTo('contact')} 
+                  className="px-5 py-2.5 chamfer-sm bg-[#3d5afe] hover:bg-[#304ffe] text-white font-mono text-xs uppercase tracking-wider font-semibold transition-all duration-200 hover:glow-blue flex items-center gap-2"
+                >
+                  <span>START BUILD</span>
+                  <ArrowRightIcon className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Mobile menu trigger */}
+              <button 
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="md:hidden p-2 text-slate-300 hover:text-white"
+              >
+                {mobileMenuOpen ? <XIcon className="w-6 h-6" /> : <MenuIcon className="w-6 h-6" />}
+              </button>
+            </div>
+
+            {/* Mobile Navigation Drawer */}
+            {mobileMenuOpen && (
+              <div className="md:hidden border-b border-[#1f2942] bg-[#0c1222] px-4 py-6 space-y-4 font-mono text-sm">
+                <button 
+                  onClick={() => navigateTo('home')}
+                  className="block w-full text-left py-2 text-slate-200 hover:text-[#c8ff4d]"
+                >
+                  // HOME
+                </button>
+                <button 
+                  onClick={() => navigateTo('services')}
+                  className="block w-full text-left py-2 text-slate-200 hover:text-[#c8ff4d]"
+                >
+                  // SERVICES & PRICING
+                </button>
+                <button 
+                  onClick={() => navigateTo('work')}
+                  className="block w-full text-left py-2 text-slate-200 hover:text-[#c8ff4d]"
+                >
+                  // CONCEPT BUILDS
+                </button>
+                <button 
+                  onClick={() => navigateTo('contact')}
+                  className="block w-full text-left py-2 text-slate-200 hover:text-[#c8ff4d]"
+                >
+                  // CONTACT
+                </button>
+                <button 
+                  onClick={() => navigateTo('contact')}
+                  className="w-full mt-4 py-3 chamfer-sm bg-[#3d5afe] text-white text-center font-mono text-xs font-semibold uppercase"
+                >
+                  START BUILD
+                </button>
+              </div>
+            )}
+          </header>
+
+          {/* MAIN CONTENT ROUTER */}
+          <main className="flex-grow">
+            
+            {/* PAGE 1: HOME */}
+            {}
+            {currentPage === 'home' && (
+              <div>
+                {/* Hero Section */}
+                <section className="relative pt-16 pb-20 md:pt-28 md:pb-28 overflow-hidden">
+                  <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-[#3d5afe]/15 blur-[140px] pointer-events-none -z-10" />
+                  <div className="absolute top-1/3 right-10 w-[300px] h-[300px] bg-[#ff5b3d]/10 blur-[120px] pointer-events-none -z-10" />
+
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-4xl mx-auto text-center space-y-8">
+                      
+                      <div className="inline-flex items-center gap-2 px-4 py-1.5 chamfer-sm bg-[#141a2e] border border-[#3d5afe]/40 text-[#c8ff4d] font-mono text-xs uppercase tracking-wider shadow-lg">
+                        <span className="w-2 h-2 bg-[#c8ff4d] rounded-full animate-ping" />
+                        Next-Gen Performance • Live Working Concept Builds
+                      </div>
+
+                      <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white font-grotesk leading-[1.08]">
+                        We Engineer <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#3d5afe]">Ultra-Fast</span> Custom Web Architecture
+                      </h1>
+
+                      <p className="text-base sm:text-xl text-slate-300 font-inter max-w-2xl mx-auto leading-relaxed">
+                        Bespoke web platforms, dynamic visual interfaces, and custom digital tools built to outperform template solutions and convert visitors into long-term clients.
+                      </p>
+
+                      <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+                        <button 
+                          onClick={() => navigateTo('work')} 
+                          className="w-full sm:w-auto px-8 py-4 chamfer-md bg-[#3d5afe] hover:bg-[#304ffe] text-white font-mono text-sm uppercase tracking-wider font-bold transition-all duration-200 glow-blue flex items-center justify-center gap-3"
+                        >
+                          <SparklesIcon className="w-5 h-5 text-[#c8ff4d]" />
+                          <span>EXPLORE CONCEPT BUILDS</span>
+                        </button>
+                        
+                        <button 
+                          onClick={() => navigateTo('services')} 
+                          className="w-full sm:w-auto px-8 py-4 chamfer-md bg-[#10172a] hover:bg-[#1a233b] border border-[#2d3a5e] text-slate-200 font-mono text-sm uppercase tracking-wider font-semibold transition-colors flex items-center justify-center gap-2"
+                        >
+                          <CalculatorIcon className="w-5 h-5 text-[#3d5afe]" />
+                          <span>PRICING CALCULATOR</span>
+                        </button>
+                      </div>
+
+                      {/* Performance Bar */}
+                      <div className="pt-12 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto border-t border-[#1f2942]/60 font-mono">
+                        <div className="p-4 text-center">
+                          <div className="text-2xl sm:text-3xl font-extrabold text-[#c8ff4d] font-grotesk">100 / 100</div>
+                          <div className="text-[11px] text-slate-400 uppercase mt-1">Lighthouse Speed</div>
+                        </div>
+                        <div className="p-4 text-center">
+                          <div className="text-2xl sm:text-3xl font-extrabold text-white font-grotesk">&lt; 0.2s</div>
+                          <div className="text-[11px] text-slate-400 uppercase mt-1">Average Page Load</div>
+                        </div>
+                        <div className="p-4 text-center">
+                          <div className="text-2xl sm:text-3xl font-extrabold text-[#3d5afe] font-grotesk">4.8x</div>
+                          <div className="text-[11px] text-slate-400 uppercase mt-1">Conversion Bump</div>
+                        </div>
+                        <div className="p-4 text-center">
+                          <div className="text-2xl sm:text-3xl font-extrabold text-white font-grotesk">100%</div>
+                          <div className="text-[11px] text-slate-400 uppercase mt-1">Tailored Codebase</div>
+                        </div>
+                      </div>
+
+                    </div>
+                  </div>
+                </section>
+
+                {/* Features Highlights */}
+                {}
+                <section className="py-20 bg-[#060912] border-y border-[#1f2942]">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
+                      <div className="text-[#3d5afe] font-mono text-xs uppercase tracking-widest font-semibold">// ARCHITECTURAL EDGE</div>
+                      <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-grotesk">Built for Speed, Reliability, and Scale</h2>
+                      <p className="text-slate-400 text-sm font-inter">Standard website builders leave code bloat and slow loads behind. We handcraft web platforms designed for speed.</p>
+                    </div>
+
+                    <div className="grid md:grid-cols-3 gap-8">
+                      <div className="p-8 chamfer-md bg-[#0f1629] border border-[#1f2942] space-y-4 hover:border-[#3d5afe]/60 transition-colors">
+                        <div className="w-12 h-12 chamfer-sm bg-[#3d5afe]/20 border border-[#3d5afe]/40 flex items-center justify-center text-[#3d5afe]">
+                          <ZapIcon className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-xl font-bold text-white font-grotesk">Zero Bloat Codebase</h3>
+                        <p className="text-slate-400 text-sm leading-relaxed">
+                          Every line of JavaScript, markup, and utility stylesheet is tailored specifically for your target workflows without bloated third-party plugin overhead.
+                        </p>
+                      </div>
+
+                      <div className="p-8 chamfer-md bg-[#0f1629] border border-[#1f2942] space-y-4 hover:border-[#c8ff4d]/60 transition-colors">
+                        <div className="w-12 h-12 chamfer-sm bg-[#c8ff4d]/20 border border-[#c8ff4d]/40 flex items-center justify-center text-[#c8ff4d]">
+                          <CpuIcon className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-xl font-bold text-white font-grotesk">Custom Interactive Components</h3>
+                        <p className="text-slate-400 text-sm leading-relaxed">
+                          Deliver responsive product configurators, live financial calculators, real-time dashboards, and engaging UI elements that keep users engaged.
+                        </p>
+                      </div>
+
+                      <div className="p-8 chamfer-md bg-[#0f1629] border border-[#1f2942] space-y-4 hover:border-[#ff5b3d]/60 transition-colors">
+                        <div className="w-12 h-12 chamfer-sm bg-[#ff5b3d]/20 border border-[#ff5b3d]/40 flex items-center justify-center text-[#ff5b3d]">
+                          <ShieldCheckIcon className="w-6 h-6" />
+                        </div>
+                        <h3 className="text-xl font-bold text-white font-grotesk">Enterprise Security & SEO</h3>
+                        <p className="text-slate-400 text-sm leading-relaxed">
+                          Built-in SSR compatibility, strict content security practices, automated metadata structuring, and edge delivery for top Google search index ranking.
+                        </p>
+                      </div>
+                    </div>
+
+                  </div>
+                </section>
+
+                {/* Featured Showcase Teaser */}
+                <section className="py-20">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    
+                    <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+                      <div>
+                        <div className="text-[#c8ff4d] font-mono text-xs uppercase tracking-widest font-semibold">// FEATURED PROTOTYPES</div>
+                        <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-grotesk mt-1">Live Concept Builds</h2>
+                      </div>
+                      <button 
+                        onClick={() => navigateTo('work')}
+                        className="inline-flex items-center gap-2 font-mono text-xs text-[#3d5afe] hover:text-white uppercase tracking-wider font-bold transition-colors"
+                      >
+                        <span>VIEW ALL CONCEPTS ({CONCEPT_BUILDS.length})</span>
+                        <ArrowRightIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-8">
+                      {CONCEPT_BUILDS.slice(0, 2).map((project) => (
+                        <div 
+                          key={project.id}
+                          className="group relative chamfer-lg bg-[#0e1424] border border-[#1f2942] hover:border-[#3d5afe] transition-all duration-300 overflow-hidden flex flex-col justify-between"
+                        >
+                          <div className={`p-8 bg-gradient-to-br ${project.previewGradient} space-y-6`}>
+                            <div className="flex items-center justify-between">
+                              <span className="px-3 py-1 chamfer-sm bg-[#080c14] text-xs font-mono text-[#c8ff4d] uppercase tracking-wider border border-[#1f2942]">
+                                {project.category}
+                              </span>
+                              <div className="font-mono text-xs text-slate-400">{project.metrics.speed}</div>
+                            </div>
+
+                            <div>
+                              <h3 className="text-2xl font-bold text-white font-grotesk group-hover:text-[#c8ff4d] transition-colors">
+                                {project.title}
+                              </h3>
+                              <p className="text-xs font-mono text-slate-400 mt-1">{project.subtitle}</p>
+                            </div>
+
+                            <p className="text-slate-300 text-sm leading-relaxed">{project.description}</p>
+
+                            <div className="flex flex-wrap gap-2 pt-2">
+                              {project.tags.map((tag, i) => (
+                                <span key={i} className="text-[11px] font-mono px-2.5 py-1 bg-[#080c14]/80 text-slate-300 rounded border border-slate-800">
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="p-6 bg-[#090d17] border-t border-[#1f2942] flex items-center justify-between">
+                            <span className="text-xs font-mono text-slate-400">STATUS: PRODUCTION CONCEPT READY</span>
+                            <button 
+                              onClick={() => setActiveModal(project)}
+                              className="px-4 py-2 chamfer-sm bg-[#3d5afe]/20 hover:bg-[#3d5afe] border border-[#3d5afe]/40 text-white font-mono text-xs uppercase tracking-wider transition-colors flex items-center gap-2"
+                            >
+                              <span>INSPECT SPECIFICATIONS</span>
+                              <ExternalLinkIcon className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* PAGE 2: SERVICES & PRICING */}
+            {}
+            {currentPage === 'services' && (
+              <div className="py-16 md:py-24">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+                  
+                  <div className="text-center max-w-3xl mx-auto space-y-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 chamfer-sm bg-[#141a2e] text-[#c8ff4d] font-mono text-xs uppercase tracking-wider">
+                      // TRANSPARENT COST ESTIMATOR
+                    </div>
+                    <h1 className="text-4xl sm:text-5xl font-extrabold text-white font-grotesk">Services & Interactive Pricing</h1>
+                    <p className="text-slate-300 font-inter text-base sm:text-lg">
+                      Configure your project scope dynamically. Every deployment includes clean modular architecture, full code ownership, and sub-second loading speed.
+                    </p>
+                  </div>
+
+                  {}
+                  {/* Tier Selection */}
+                  <div className="grid md:grid-cols-3 gap-8">
+                    
+                    {/* Landing Page Tier */}
+                    <div 
+                      onClick={() => setSelectedTier('landing')}
+                      className={`cursor-pointer p-8 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                        selectedTier === 'landing' 
+                          ? 'bg-[#121b33] border-[#3d5afe] glow-blue' 
+                          : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="space-y-6">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="text-xl font-bold text-white font-grotesk">High-Converting Landing Page</h3>
+                            <p className="text-xs font-mono text-slate-400 mt-1">1 Dedicated Page • Lean Start</p>
+                          </div>
+                          {selectedTier === 'landing' && (
+                            <span className="w-3 h-3 rounded-full bg-[#3d5afe] animate-ping" />
+                          )}
+                        </div>
+                        
+                        <div className="font-grotesk">
+                          <span className="text-4xl font-extrabold text-white">$499</span>
+                          <span className="text-xs font-mono text-slate-400 ml-2">USD</span>
+                        </div>
+
+                        <ul className="space-y-3 font-inter text-sm text-slate-300">
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>1 Custom Designed High-Converting Page</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>100% Mobile & Tablet Custom Responsive</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Sub-Second Fast Performance Setup</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Complete Source Code & Asset Handover</span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <button 
+                        className={`mt-8 w-full py-3 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                          selectedTier === 'landing' ? 'bg-[#3d5afe] text-white' : 'bg-[#141d33] text-slate-300'
+                        }`}
+                      >
+                        {selectedTier === 'landing' ? 'SELECTED PACKAGE' : 'SELECT LANDING PAGE ($499)'}
+                      </button>
+                    </div>
+
+                    {/* Growth Platform Tier */}
+                    <div 
+                      onClick={() => setSelectedTier('growth')}
+                      className={`cursor-pointer p-8 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                        selectedTier === 'growth' 
+                          ? 'bg-[#121b33] border-[#c8ff4d] glow-lime' 
+                          : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="space-y-6">
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <h3 className="text-xl font-bold text-white font-grotesk">Growth Business Platform</h3>
+                            <p className="text-xs font-mono text-slate-400 mt-1">3 - 5 Custom Pages</p>
+                          </div>
+                          <span className="shrink-0 px-2.5 py-1 chamfer-sm bg-[#c8ff4d] text-[#080c14] font-mono text-[10px] font-extrabold uppercase tracking-wider shadow">
+                            MOST POPULAR
+                          </span>
+                        </div>
+                        
+                        <div className="font-grotesk">
+                          <span className="text-4xl font-extrabold text-white">$950</span>
+                          <span className="text-xs font-mono text-slate-400 ml-2">USD</span>
+                        </div>
+
+                        <ul className="space-y-3 font-inter text-sm text-slate-300">
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>3 to 5 Full Custom Page Routes</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Interactive lead capture & forms</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Advanced micro-animations & layout</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>30 Days Free Post-Launch Support</span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <button 
+                        className={`mt-8 w-full py-3 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                          selectedTier === 'growth' ? 'bg-[#c8ff4d] text-[#080c14]' : 'bg-[#141d33] text-slate-300'
+                        }`}
+                      >
+                        {selectedTier === 'growth' ? 'SELECTED PACKAGE' : 'SELECT GROWTH ($950)'}
+                      </button>
+                    </div>
+
+                    {/* Web Application Tier */}
+                    <div 
+                      onClick={() => setSelectedTier('app')}
+                      className={`cursor-pointer p-8 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                        selectedTier === 'app' 
+                          ? 'bg-[#121b33] border-[#3d5afe] glow-blue' 
+                          : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="space-y-6">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h3 className="text-xl font-bold text-white font-grotesk">Full Scale Web Application</h3>
+                            <p className="text-xs font-mono text-slate-400 mt-1">6 - 10 Pages • Enterprise</p>
+                          </div>
+                        </div>
+                        
+                        <div className="font-grotesk">
+                          <span className="text-4xl font-extrabold text-white">$1,650</span>
+                          <span className="text-xs font-mono text-slate-400 ml-2">USD</span>
+                        </div>
+
+                        <ul className="space-y-3 font-inter text-sm text-slate-300">
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>6 to 10 Dynamic Web Application Views</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Complex custom state & interactive logic</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Priority architecture setup</span>
+                          </li>
+                          <li className="flex items-center gap-2">
+                            <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                            <span>Full technical handover & docs</span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <button 
+                        className={`mt-8 w-full py-3 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                          selectedTier === 'app' ? 'bg-[#3d5afe] text-white' : 'bg-[#141d33] text-slate-300'
+                        }`}
+                      >
+                        {selectedTier === 'app' ? 'SELECTED PACKAGE' : 'SELECT WEB APP ($1,650)'}
+                      </button>
+                    </div>
+
+                  </div>
+
+                  {}
+                  {/* Add-on Customization Panel */}
+                  <div className="p-8 chamfer-lg bg-[#0a0f1d] border border-[#1f2942] space-y-8">
+                    <div className="border-b border-[#1f2942] pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-2xl font-bold text-white font-grotesk">2. Add Functional Modules</h2>
+                        <p className="text-xs font-mono text-slate-400 mt-1">Customize your custom build with optional high-impact feature modules</p>
+                      </div>
+                      
+                      <div className="font-mono text-right bg-[#10172a] p-4 chamfer-sm border border-[#1f2942]">
+                        <div className="text-xs text-slate-400 uppercase tracking-wider">ESTIMATED TOTAL INVESTMENT</div>
+                        <div className="text-3xl font-extrabold text-[#c8ff4d] font-grotesk">${estimatedPricing.upfront.toLocaleString()} <span className="text-xs text-slate-400 font-normal">USD</span></div>
+                        {estimatedPricing.monthly > 0 && (
+                          <div className="text-[11px] text-[#3d5afe] mt-0.5">+ ${estimatedPricing.monthly.toLocaleString()}/mo retainer</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid md:grid-cols-2 gap-4">
+                      
+                      <label className="flex items-center justify-between p-4 chamfer-sm bg-[#0e1526] border border-[#1f2942] cursor-pointer hover:border-[#3d5afe] transition-colors">
+                        <div className="space-y-1">
+                          <div className="text-sm font-bold text-white">Custom Content Management (CMS)</div>
+                          <div className="text-xs text-slate-400">Headless CMS for seamless content updates</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-xs text-[#c8ff4d] font-bold">+$200</span>
+                          <input 
+                            type="checkbox" 
+                            checked={addons.cms} 
+                            onChange={(e) => setAddons({ ...addons, cms: e.target.checked })}
+                            className="w-5 h-5 accent-[#3d5afe] rounded cursor-pointer"
+                          />
+                        </div>
+                      </label>
+
+                      <label className="flex items-center justify-between p-4 chamfer-sm bg-[#0e1526] border border-[#1f2942] cursor-pointer hover:border-[#3d5afe] transition-colors">
+                        <div className="space-y-1">
+                          <div className="text-sm font-bold text-white">Online Booking & Calendar Sync</div>
+                          <div className="text-xs text-slate-400">Automated scheduling and event calendar integration</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-xs text-[#c8ff4d] font-bold">+$250</span>
+                          <input 
+                            type="checkbox" 
+                            checked={addons.booking} 
+                            onChange={(e) => setAddons({ ...addons, booking: e.target.checked })}
+                            className="w-5 h-5 accent-[#3d5afe] rounded cursor-pointer"
+                          />
+                        </div>
+                      </label>
+
+                      <label className="flex items-center justify-between p-4 chamfer-sm bg-[#0e1526] border border-[#1f2942] cursor-pointer hover:border-[#3d5afe] transition-colors">
+                        <div className="space-y-1">
+                          <div className="text-sm font-bold text-white">E-Commerce / Stripe Payment Gateway</div>
+                          <div className="text-xs text-slate-400">Secure checkout, cart state, and payment processing</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-xs text-[#c8ff4d] font-bold">+$450</span>
+                          <input 
+                            type="checkbox" 
+                            checked={addons.ecommerce} 
+                            onChange={(e) => setAddons({ ...addons, ecommerce: e.target.checked })}
+                            className="w-5 h-5 accent-[#3d5afe] rounded cursor-pointer"
+                          />
+                        </div>
+                      </label>
+
+                      <label className="flex items-center justify-between p-4 chamfer-sm bg-[#0e1526] border border-[#1f2942] cursor-pointer hover:border-[#3d5afe] transition-colors">
+                        <div className="space-y-1">
+                          <div className="text-sm font-bold text-white">Technical SEO & Instant Google Indexing</div>
+                          <div className="text-xs text-slate-400">Schema tags, sitemap, and instant index submission</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-xs text-[#c8ff4d] font-bold">+$150</span>
+                          <input 
+                            type="checkbox" 
+                            checked={addons.seo} 
+                            onChange={(e) => setAddons({ ...addons, seo: e.target.checked })}
+                            className="w-5 h-5 accent-[#3d5afe] rounded cursor-pointer"
+                          />
+                        </div>
+                      </label>
+
+                      <label className="flex items-center justify-between p-4 chamfer-sm bg-[#0e1526] border border-[#1f2942] cursor-pointer hover:border-[#3d5afe] transition-colors md:col-span-2">
+                        <div className="space-y-1">
+                          <div className="text-sm font-bold text-white">Sub-Second PageSpeed Guarantee (&lt;0.5s)</div>
+                          <div className="text-xs text-slate-400">Extreme asset optimization and core web vitals fine-tuning</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono text-xs text-[#c8ff4d] font-bold">+$175</span>
+                          <input 
+                            type="checkbox" 
+                            checked={addons.pagespeed} 
+                            onChange={(e) => setAddons({ ...addons, pagespeed: e.target.checked })}
+                            className="w-5 h-5 accent-[#3d5afe] rounded cursor-pointer"
+                          />
+                        </div>
+                      </label>
+
+                    </div>
+
+                    {/* Delivery Speed Target */}
+                    <div className="space-y-3 pt-4 border-t border-[#1f2942]">
+                      <h3 className="text-lg font-bold text-white font-grotesk">3. Delivery Speed Target</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <button
+                          type="button"
+                          onClick={() => setDeliverySpeed('standard')}
+                          className={`p-4 chamfer-sm font-mono text-xs uppercase flex items-center justify-between border transition-all ${
+                            deliverySpeed === 'standard' 
+                              ? 'bg-[#3d5afe] text-white border-[#3d5afe] font-bold' 
+                              : 'bg-[#0e1526] text-slate-400 border-[#1f2942]'
+                          }`}
+                        >
+                          <span>Standard Delivery (10-14 Days)</span>
+                          <span className="text-xs font-normal">Included</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setDeliverySpeed('rush')}
+                          className={`p-4 chamfer-sm font-mono text-xs uppercase flex items-center justify-between border transition-all ${
+                            deliverySpeed === 'rush' 
+                              ? 'bg-[#ff5b3d] text-white border-[#ff5b3d] font-bold' 
+                              : 'bg-[#0e1526] text-slate-400 border-[#1f2942]'
+                          }`}
+                        >
+                          <span>Priority Rush (5-7 Days)</span>
+                          <span className="text-xs font-bold">+$200</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Dedicated Monthly Retainer & SLA Plans */}
+                    <div className="space-y-6 pt-6 border-t border-[#1f2942]">
+                      <div>
+                        <h2 className="text-2xl font-bold text-white font-grotesk">4. Monthly Maintenance & SLA Retainers</h2>
+                        <p className="text-xs font-mono text-slate-400 mt-1">Select an ongoing support level to keep your web platform updated, secure, and running at sub-second speeds</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        
+                        {/* One-Time Build / No Retainer Option */}
+                        <div 
+                          onClick={() => setMaintenancePlan('none')}
+                          className={`cursor-pointer p-6 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                            maintenancePlan === 'none' 
+                              ? 'bg-[#121b33] border-[#3d5afe] glow-blue' 
+                              : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-start gap-2">
+                              <div>
+                                <h3 className="text-lg font-bold text-white font-grotesk">One-Time Build</h3>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5">Self-Managed Platform</p>
+                              </div>
+                              <span className="shrink-0 px-2 py-0.5 chamfer-sm bg-slate-800 text-slate-300 font-mono text-[10px] font-bold uppercase tracking-wider">
+                                OPTIONAL
+                              </span>
+                            </div>
+
+                            <div className="font-grotesk">
+                              <span className="text-3xl font-extrabold text-white">$0</span>
+                              <span className="text-xs font-mono text-slate-400 ml-1">/ month</span>
+                            </div>
+
+                            <ul className="space-y-2.5 font-inter text-xs text-slate-300">
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>No Ongoing Monthly Fees</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>100% Code & Asset Handover</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>30 Days Free Post-Launch Care</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>On-Demand Support Available</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <button 
+                            className={`mt-6 w-full py-2.5 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                              maintenancePlan === 'none' ? 'bg-[#3d5afe] text-white' : 'bg-[#141d33] text-slate-300'
+                            }`}
+                          >
+                            {maintenancePlan === 'none' ? 'ACTIVE PLAN' : 'SELECT NO RETAINER ($0/MO)'}
+                          </button>
+                        </div>
+
+                        {/* Essential Care */}
+                        <div 
+                          onClick={() => setMaintenancePlan('essential')}
+                          className={`cursor-pointer p-6 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                            maintenancePlan === 'essential' 
+                              ? 'bg-[#121b33] border-[#3d5afe] glow-blue' 
+                              : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <h3 className="text-lg font-bold text-white font-grotesk">Essential Care</h3>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5">Basic Maintenance</p>
+                              </div>
+                              {maintenancePlan === 'essential' && (
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#3d5afe] animate-ping" />
+                              )}
+                            </div>
+
+                            <div className="font-grotesk">
+                              <span className="text-3xl font-extrabold text-white">$250</span>
+                              <span className="text-xs font-mono text-slate-400 ml-1">/ month</span>
+                            </div>
+
+                            <ul className="space-y-2.5 font-inter text-xs text-slate-300">
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>24/7 Core Uptime Monitoring</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Security & Dependency Updates</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Monthly Backup & Health Audit</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>48-Hour Email Support SLA</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <button 
+                            className={`mt-6 w-full py-2.5 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                              maintenancePlan === 'essential' ? 'bg-[#3d5afe] text-white' : 'bg-[#141d33] text-slate-300'
+                            }`}
+                          >
+                            {maintenancePlan === 'essential' ? 'ACTIVE PLAN' : 'SELECT ESSENTIAL ($250/MO)'}
+                          </button>
+                        </div>
+
+                        {/* Pro SLA & Support */}
+                        <div 
+                          onClick={() => setMaintenancePlan('pro')}
+                          className={`cursor-pointer p-6 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                            maintenancePlan === 'pro' 
+                              ? 'bg-[#121b33] border-[#c8ff4d] glow-lime' 
+                              : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-start gap-2">
+                              <div>
+                                <h3 className="text-lg font-bold text-white font-grotesk">Pro SLA & Growth</h3>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5">Active Engineering</p>
+                              </div>
+                              <span className="shrink-0 px-2 py-0.5 chamfer-sm bg-[#c8ff4d] text-[#080c14] font-mono text-[10px] font-extrabold uppercase tracking-wider shadow">
+                                POPULAR
+                              </span>
+                            </div>
+
+                            <div className="font-grotesk">
+                              <span className="text-3xl font-extrabold text-[#c8ff4d]">$650</span>
+                              <span className="text-xs font-mono text-slate-400 ml-1">/ month</span>
+                            </div>
+
+                            <ul className="space-y-2.5 font-inter text-xs text-slate-300">
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Includes Everything in Essential</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>5 Hours Monthly Design & Code Updates</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Same-Day Priority Support Channel</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>SEO & Analytics Performance Audit</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <button 
+                            className={`mt-6 w-full py-2.5 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                              maintenancePlan === 'pro' ? 'bg-[#c8ff4d] text-[#080c14]' : 'bg-[#141d33] text-slate-300'
+                            }`}
+                          >
+                            {maintenancePlan === 'pro' ? 'ACTIVE PLAN' : 'SELECT PRO ($650/MO)'}
+                          </button>
+                        </div>
+
+                        {/* Dedicated Enterprise SLA */}
+                        <div 
+                          onClick={() => setMaintenancePlan('enterprise')}
+                          className={`cursor-pointer p-6 chamfer-lg border transition-all duration-200 flex flex-col justify-between ${
+                            maintenancePlan === 'enterprise' 
+                              ? 'bg-[#121b33] border-[#3d5afe] glow-blue' 
+                              : 'bg-[#0a0f1d] border-[#1f2942] hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <h3 className="text-lg font-bold text-white font-grotesk">Enterprise Partner</h3>
+                                <p className="text-xs font-mono text-slate-400 mt-0.5">Full Dedicated SLA</p>
+                              </div>
+                              {maintenancePlan === 'enterprise' && (
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#3d5afe] animate-ping" />
+                              )}
+                            </div>
+
+                            <div className="font-grotesk">
+                              <span className="text-3xl font-extrabold text-white">$1,500</span>
+                              <span className="text-xs font-mono text-slate-400 ml-1">/ month</span>
+                            </div>
+
+                            <ul className="space-y-2.5 font-inter text-xs text-slate-300">
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>15 Hours Dedicated Monthly Engineering</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Sub-1 Hour Emergency Incident SLA</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Dedicated Slack / Teams Support</span>
+                              </li>
+                              <li className="flex items-center gap-2">
+                                <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" />
+                                <span>Continuous Speed & Infrastructure Care</span>
+                              </li>
+                            </ul>
+                          </div>
+
+                          <button 
+                            className={`mt-6 w-full py-2.5 chamfer-sm font-mono text-xs uppercase tracking-wider font-semibold transition-colors ${
+                              maintenancePlan === 'enterprise' ? 'bg-[#3d5afe] text-white' : 'bg-[#141d33] text-slate-300'
+                            }`}
+                          >
+                            {maintenancePlan === 'enterprise' ? 'ACTIVE PLAN' : 'SELECT ENTERPRISE ($1,500/MO)'}
+                          </button>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#1f2942]">
+                      <div className="space-y-1 text-xs text-slate-400">
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                          <span>100% Mobile & Tablet Custom Responsive</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-slate-300">
+                          <CheckIcon className="w-4 h-4 text-[#c8ff4d]" />
+                          <span>30 Days Free Post-Launch Tech Support</span>
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={() => {
+                          navigateTo('contact');
+                        }}
+                        className="w-full sm:w-auto px-8 py-4 chamfer-md bg-[#ff5b3d] hover:bg-[#e0482b] text-white font-mono text-xs uppercase tracking-wider font-bold transition-all glow-blue flex items-center justify-center gap-3"
+                      >
+                        <span>LOCK IN THIS ESTIMATE & LOCK SLOT</span>
+                        <ArrowRightIcon className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                  </div>
+
+                </div>
+              </div>
+            )}
+
+            {/* PAGE 3: CONCEPT BUILDS / PORTFOLIO */}
+            {}
+            {currentPage === 'work' && (
+              <div className="py-16 md:py-24">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                  
+                  <div className="text-center max-w-3xl mx-auto space-y-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 chamfer-sm bg-[#141a2e] text-[#c8ff4d] font-mono text-xs uppercase tracking-wider">
+                      // PRODUCTION-READY ARCHITECTURE
+                    </div>
+                    <h1 className="text-4xl sm:text-5xl font-extrabold text-white font-grotesk">Live Concept Builds</h1>
+                    <p className="text-slate-300 font-inter text-base">
+                      Explore interactive working prototypes demonstrating ultra-fast performance, dark-theme UI components, and tailored web architecture.
+                    </p>
+                  </div>
+
+                  {/* Filter Buttons */}
+                  <div className="flex flex-wrap justify-center gap-3 font-mono text-xs">
+                    {[
+                      { id: 'all', label: 'ALL CONCEPTS' },
+                      { id: 'fintech', label: 'FINTECH' },
+                      { id: 'ai', label: 'AI WORKFLOWS' },
+                      { id: 'ecommerce', label: 'E-COMMERCE' },
+                      { id: 'saas', label: 'CYBER SAAS' }
+                    ].map(cat => (
+                      <button
+                        key={cat.id}
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className={`px-4 py-2 chamfer-sm uppercase transition-all ${
+                          selectedCategory === cat.id 
+                            ? 'bg-[#3d5afe] text-white font-bold border border-[#3d5afe]' 
+                            : 'bg-[#0f1629] text-slate-400 border border-[#1f2942] hover:text-white'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Portfolio Grid */}
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {filteredBuilds.map((project) => (
+                      <div 
+                        key={project.id}
+                        className="group relative chamfer-lg bg-[#0e1424] border border-[#1f2942] hover:border-[#3d5afe] transition-all duration-300 overflow-hidden flex flex-col justify-between"
+                      >
+                        <div className={`p-8 bg-gradient-to-br ${project.previewGradient} space-y-6`}>
+                          <div className="flex items-center justify-between">
+                            <span className="px-3 py-1 chamfer-sm bg-[#080c14] text-xs font-mono text-[#c8ff4d] uppercase tracking-wider border border-[#1f2942]">
+                              {project.category}
+                            </span>
+                            <div className="font-mono text-xs text-slate-300 bg-[#080c14]/60 px-2 py-1 rounded">{project.metrics.speed}</div>
+                          </div>
+
+                          <div>
+                            <h3 className="text-2xl font-bold text-white font-grotesk group-hover:text-[#c8ff4d] transition-colors">
+                              {project.title}
+                            </h3>
+                            <p className="text-xs font-mono text-slate-400 mt-1">{project.subtitle}</p>
+                          </div>
+
+                          <p className="text-slate-300 text-sm leading-relaxed">{project.description}</p>
+
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            {project.tags.map((tag, i) => (
+                              <span key={i} className="text-[11px] font-mono px-2.5 py-1 bg-[#080c14]/80 text-slate-300 rounded border border-slate-800">
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="p-6 bg-[#090d17] border-t border-[#1f2942] flex items-center justify-between">
+                          <span className="text-xs font-mono text-slate-400">LIGHTHOUSE: {project.metrics.lighthouse}</span>
+                          <button 
+                            onClick={() => setActiveModal(project)}
+                            className="px-4 py-2 chamfer-sm bg-[#3d5afe] hover:bg-[#304ffe] text-white font-mono text-xs uppercase tracking-wider font-semibold transition-colors flex items-center gap-2"
+                          >
+                            <span>INSPECT BUILD</span>
+                            <ExternalLinkIcon className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                </div>
+              </div>
+            )}
+
+            {/* PAGE 4: CONTACT & BRIEF */}
+            {}
+            {currentPage === 'contact' && (
+              <div className="py-16 md:py-24">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                  
+                  <div className="text-center space-y-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 chamfer-sm bg-[#141a2e] text-[#c8ff4d] font-mono text-xs uppercase tracking-wider">
+                      // INITIATE PROJECT PROTOCOL
+                    </div>
+                    <h1 className="text-4xl sm:text-5xl font-extrabold text-white font-grotesk">Start Your Custom Build</h1>
+                    <p className="text-slate-300 font-inter text-base max-w-2xl mx-auto">
+                      Fill out your technical brief below. Your chosen functional modules, retainer SLA, and delivery speed are locked into this specification.
+                    </p>
+                  </div>
+
+                  {/* ACTIVE BUILD CONFIGURATION SUMMARY PANEL */}
+                  <div className="p-6 sm:p-8 chamfer-lg bg-[#0a0f1d] border border-[#3d5afe]/60 glow-blue space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1f2942] pb-4">
+                      <div>
+                        <div className="text-[11px] font-mono text-[#c8ff4d] uppercase tracking-wider flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-[#c8ff4d] animate-pulse" />
+                          SELECTED BUILD SPECIFICATION
+                        </div>
+                        <h2 className="text-xl font-bold text-white font-grotesk mt-0.5">Configured Scope & Cost Summary</h2>
+                      </div>
+                      <button 
+                        onClick={() => navigateTo('services')}
+                        className="px-3.5 py-2 chamfer-sm bg-[#141d33] hover:bg-[#1f2d4d] border border-[#2d3a5e] text-[#3d5afe] font-mono text-xs uppercase tracking-wider transition-colors flex items-center gap-2 self-start sm:self-auto"
+                      >
+                        <CalculatorIcon className="w-4 h-4" />
+                        <span>Modify Pricing & Modules</span>
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
+                      {/* Package Tier */}
+                      <div className="p-4 chamfer-sm bg-[#080c14] border border-[#1f2942] space-y-2">
+                        <div className="text-slate-400 uppercase text-[10px]">1. Base Architecture</div>
+                        <div className="font-bold text-white text-sm font-grotesk">
+                          {selectedTier === 'landing' && 'High-Converting Landing Page'}
+                          {selectedTier === 'growth' && 'Growth Business Platform'}
+                          {selectedTier === 'app' && 'Full Scale Web Application'}
+                        </div>
+                        <div className="text-[#3d5afe] font-semibold">
+                          ${selectedTier === 'landing' ? '499' : selectedTier === 'growth' ? '950' : '1,650'} USD Base
+                        </div>
+                      </div>
+
+                      {/* Delivery Speed & Timeline */}
+                      <div className="p-4 chamfer-sm bg-[#080c14] border border-[#1f2942] space-y-2">
+                        <div className="text-slate-400 uppercase text-[10px]">2. Delivery Speed</div>
+                        <div className="font-bold text-white text-sm font-grotesk">
+                          {deliverySpeed === 'rush' ? 'Priority Rush (5-7 Days)' : 'Standard Delivery (10-14 Days)'}
+                        </div>
+                        <div className={deliverySpeed === 'rush' ? 'text-[#ff5b3d] font-semibold' : 'text-slate-400'}>
+                          {deliverySpeed === 'rush' ? '+$200 Rush SLA Added' : 'Standard Speed Included'}
+                        </div>
+                      </div>
+
+                      {/* Support / Retainer Plan */}
+                      <div className="p-4 chamfer-sm bg-[#080c14] border border-[#1f2942] space-y-2">
+                        <div className="text-slate-400 uppercase text-[10px]">3. Ongoing Retainer & SLA</div>
+                        <div className="font-bold text-white text-sm font-grotesk">
+                          {maintenancePlan === 'none' && 'One-Time Build (Self-Managed)'}
+                          {maintenancePlan === 'essential' && 'Essential Care ($250/mo)'}
+                          {maintenancePlan === 'pro' && 'Pro SLA & Growth ($650/mo)'}
+                          {maintenancePlan === 'enterprise' && 'Enterprise Partner ($1,500/mo)'}
+                        </div>
+                        <div className="text-[#c8ff4d] font-semibold">
+                          {estimatedPricing.monthly > 0 ? `$${estimatedPricing.monthly.toLocaleString()}/mo Retainer` : '$0/mo (No Monthly Retainer)'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Functional Modules List */}
+                    <div className="p-4 chamfer-sm bg-[#080c14] border border-[#1f2942] space-y-3 font-mono text-xs">
+                      <div className="text-slate-400 uppercase text-[10px] flex items-center justify-between">
+                        <span>4. Functional Modules Selected</span>
+                        <span className="text-[#c8ff4d] font-bold">
+                          {Object.values(addons).filter(Boolean).length} Active Add-ons
+                        </span>
+                      </div>
+                      
+                      <div className="flex flex-wrap gap-2">
+                        {addons.cms && (
+                          <span className="px-3 py-1.5 chamfer-sm bg-[#141d33] border border-[#3d5afe]/40 text-slate-200 font-semibold flex items-center gap-2">
+                            <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" /> Custom CMS (+$200)
+                          </span>
+                        )}
+                        {addons.booking && (
+                          <span className="px-3 py-1.5 chamfer-sm bg-[#141d33] border border-[#3d5afe]/40 text-slate-200 font-semibold flex items-center gap-2">
+                            <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" /> Booking & Sync (+$250)
+                          </span>
+                        )}
+                        {addons.ecommerce && (
+                          <span className="px-3 py-1.5 chamfer-sm bg-[#141d33] border border-[#3d5afe]/40 text-slate-200 font-semibold flex items-center gap-2">
+                            <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" /> E-Commerce Gateway (+$450)
+                          </span>
+                        )}
+                        {addons.seo && (
+                          <span className="px-3 py-1.5 chamfer-sm bg-[#141d33] border border-[#3d5afe]/40 text-slate-200 font-semibold flex items-center gap-2">
+                            <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" /> Technical SEO (+$150)
+                          </span>
+                        )}
+                        {addons.pagespeed && (
+                          <span className="px-3 py-1.5 chamfer-sm bg-[#141d33] border border-[#3d5afe]/40 text-slate-200 font-semibold flex items-center gap-2">
+                            <CheckIcon className="w-3.5 h-3.5 text-[#c8ff4d]" /> Sub-0.5s PageSpeed (+$175)
+                          </span>
+                        )}
+                        {!Object.values(addons).some(Boolean) && (
+                          <span className="text-slate-400 italic">No extra functional modules selected (Base features standard)</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Calculated Investment Banner */}
+                    <div className="p-4 chamfer-sm bg-[#0e172a] border border-[#2d3a5e] flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+                      <div className="text-slate-300 text-xs text-center sm:text-left">
+                        Calculated Total Investment Quote:
+                      </div>
+                      <div className="text-right flex items-baseline gap-2">
+                        <span className="text-2xl font-extrabold text-[#c8ff4d] font-grotesk">${estimatedPricing.upfront.toLocaleString()} USD</span>
+                        {estimatedPricing.monthly > 0 && (
+                          <span className="text-xs text-[#3d5afe] font-bold">+ ${estimatedPricing.monthly.toLocaleString()}/mo</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {formSubmitted ? (
+                    <div className="p-12 chamfer-lg bg-[#0e182e] border border-[#c8ff4d] text-center space-y-6 glow-lime">
+                      <div className="w-16 h-16 chamfer-sm bg-[#c8ff4d] text-[#080c14] mx-auto flex items-center justify-center">
+                        <CheckIcon className="w-8 h-8" />
+                      </div>
+                      <h2 className="text-3xl font-extrabold text-white font-grotesk">Brief & Scope Dispatched</h2>
+                      <p className="text-slate-300 text-sm max-w-lg mx-auto">
+                        Thank you, <span className="text-[#c8ff4d] font-semibold">{contactForm.name}</span>. We have logged your project request for <span className="text-white font-semibold">${estimatedPricing.upfront.toLocaleString()} USD</span> ({Object.values(addons).filter(Boolean).length} custom modules, {deliverySpeed === 'rush' ? '5-7 day priority rush' : 'standard delivery'}).
+                      </p>
+                      <button 
+                        onClick={() => { setFormSubmitted(false); navigateTo('home'); }}
+                        className="px-6 py-3 chamfer-sm bg-[#3d5afe] text-white font-mono text-xs uppercase tracking-wider font-bold"
+                      >
+                        RETURN TO HOME
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleContactSubmit} className="p-8 sm:p-12 chamfer-lg bg-[#0a0f1d] border border-[#1f2942] space-y-6">
+                      
+                      <div className="grid md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                          <label className="block text-xs font-mono text-slate-300 uppercase">Your Name *</label>
+                          <input 
+                            type="text" 
+                            required
+                            placeholder="Alex Vance"
+                            value={contactForm.name}
+                            onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                            className="w-full px-4 py-3 chamfer-sm bg-[#080c14] border border-[#1f2942] text-white focus:border-[#3d5afe] focus:outline-none font-inter text-sm"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <label className="block text-xs font-mono text-slate-300 uppercase">Work Email *</label>
+                          <input 
+                            type="email" 
+                            required
+                            placeholder="alex@company.com"
+                            value={contactForm.email}
+                            onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                            className="w-full px-4 py-3 chamfer-sm bg-[#080c14] border border-[#1f2942] text-[#3d5afe] focus:border-[#3d5afe] focus:outline-none font-inter text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="block text-xs font-mono text-slate-300 uppercase">Company / Organization</label>
+                        <input 
+                          type="text" 
+                          placeholder="Acme Corp (Optional)"
+                          value={contactForm.company}
+                          onChange={(e) => setContactForm({ ...contactForm, company: e.target.value })}
+                          className="w-full px-4 py-3 chamfer-sm bg-[#080c14] border border-[#1f2942] text-white focus:border-[#3d5afe] focus:outline-none font-inter text-sm"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="block text-xs font-mono text-slate-300 uppercase">Project Objective & Custom Requirements</label>
+                        <textarea 
+                          rows="5"
+                          placeholder="Tell us about your product goals, required launch date, or custom features..."
+                          value={contactForm.details}
+                          onChange={(e) => setContactForm({ ...contactForm, details: e.target.value })}
+                          className="w-full px-4 py-3 chamfer-sm bg-[#080c14] border border-[#1f2942] text-white focus:border-[#3d5afe] focus:outline-none font-inter text-sm"
+                        ></textarea>
+                      </div>
+
+                      <button 
+                        type="submit"
+                        className="w-full py-4 chamfer-md bg-[#3d5afe] hover:bg-[#304ffe] text-white font-mono text-xs uppercase tracking-wider font-bold transition-all glow-blue flex items-center justify-center gap-2"
+                      >
+                        <SendIcon className="w-4 h-4" />
+                        <span>TRANSMIT CONFIGURED PROJECT BRIEF</span>
+                      </button>
+
+                    </form>
+                  )}
+
+                </div>
+              </div>
+            )}
+
+          </main>
+
+          {/* PROJECT MODAL INSPECTOR */}
+          {}
+          {activeModal && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+              <div className="relative w-full max-w-2xl chamfer-lg bg-[#0b101d] border border-[#3d5afe] overflow-hidden shadow-2xl space-y-6 p-8">
+                
+                <button 
+                  onClick={() => setActiveModal(null)}
+                  className="absolute top-6 right-6 p-2 text-slate-400 hover:text-white bg-[#141d33] chamfer-sm"
+                >
+                  <XIcon className="w-5 h-5" />
+                </button>
+
+                <div className="space-y-2">
+                  <span className="px-3 py-1 chamfer-sm bg-[#3d5afe]/20 border border-[#3d5afe]/40 text-xs font-mono text-[#c8ff4d] uppercase tracking-wider">
+                    {activeModal.category}
+                  </span>
+                  <h3 className="text-3xl font-extrabold text-white font-grotesk">{activeModal.title}</h3>
+                  <p className="text-xs font-mono text-slate-400">{activeModal.subtitle}</p>
+                </div>
+
+                <p className="text-slate-300 text-sm leading-relaxed">{activeModal.description}</p>
+
+                <div className="p-4 chamfer-sm bg-[#060912] border border-[#1f2942] space-y-3 font-mono text-xs">
+                  <div className="text-[#3d5afe] font-bold">// PERFORMANCE HIGHLIGHTS</div>
+                  <ul className="space-y-2 text-slate-300">
+                    {activeModal.highlights.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-[#c8ff4d]">&gt;</span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="text-slate-400">ENGINEERING STACK:</div>
+                  <div className="flex flex-wrap gap-2">
+                    {activeModal.tags.map((t, i) => (
+                      <span key={i} className="px-2.5 py-1 bg-[#141d33] text-slate-200 border border-slate-700 chamfer-sm">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-4 flex gap-4">
+                  <button 
+                    onClick={() => { setActiveModal(null); navigateTo('contact'); }}
+                    className="flex-1 py-3 chamfer-sm bg-[#3d5afe] hover:bg-[#304ffe] text-white font-mono text-xs uppercase font-bold text-center"
+                  >
+                    REQUEST THIS ARCHITECTURE
+                  </button>
+                  <button 
+                    onClick={() => setActiveModal(null)}
+                    className="px-6 py-3 chamfer-sm bg-[#141d33] text-slate-300 font-mono text-xs uppercase"
+                  >
+                    CLOSE
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* Footer */}
+          <footer className="bg-[#060912] border-t border-[#1f2942] py-12 text-slate-400 text-xs font-grotesk">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+              {}
+              <div className="flex items-center gap-3">
+                <ApexLogo className="w-9 h-9" />
+                <div>
+                  <span className="font-extrabold text-white text-base font-grotesk tracking-tight">APEX DIGITAL STUDIO</span>
+                  <div className="text-[10px] text-slate-400 font-mono">Custom React Web Architecture</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-6 font-mono text-[11px]">
+                <button onClick={() => navigateTo('home')} className="hover:text-white transition-colors">HOME</button>
+                <button onClick={() => navigateTo('services')} className="hover:text-white transition-colors">SERVICES & PRICING</button>
+                <button onClick={() => navigateTo('work')} className="hover:text-white transition-colors">CONCEPT BUILDS</button>
+                <button onClick={() => navigateTo('contact')} className="hover:text-white transition-colors">START BUILD</button>
+              </div>
+
+              <div className="text-[11px] font-mono text-slate-400 text-center md:text-right">
+                © {new Date().getFullYear()} Apex Digital Studio. All rights reserved.
+              </div>
+            </div>
+          </footer>
+
+        </div>
+      );
+    }
+
+    const rootElement = document.getElementById('root');
+    const root = ReactDOM.createRoot(rootElement);
+    root.render(<App />);
+  </script>
+</body>
+</html>
